@@ -1,0 +1,5 @@
+node_modules/
+certs/
+sessions/
+leads.jsonl
+.env

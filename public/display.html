@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LED Screen Display</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255, 105, 0, 0.16) 0%, transparent 55%),
+        radial-gradient(circle at 50% 90%, rgba(185, 28, 28, 0.15) 0%, transparent 50%),
+        #07080d;
+      color: #fff;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .conn-dot {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
+      z-index: 100;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+    }
+    .conn-dot.connected {
+      background: #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.85);
+    }
+
+    .stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* Tall Vertical LED Standee Frame (inspired by Project_2.png) */
+    .led-standee {
+      position: relative;
+      height: min(92vh, 900px);
+      aspect-ratio: 3 / 4.2;
+      border-radius: 36px;
+      padding: 12px;
+      background: linear-gradient(145deg, #b91c1c 0%, #7f1d1d 55%, #450a0a 100%);
+      border: 3px solid #ef4444;
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.85),
+        0 0 55px rgba(255, 105, 0, 0.18),
+        inset 0 2px 6px rgba(255, 255, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      transition: all 0.25s ease;
+    }
+
+    .led-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #05060a;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 2px solid rgba(0, 0, 0, 0.65);
+    }
+
+    /* Raw Fullscreen LED Mode (Toggle with M key) */
+    .stage.raw-mode { padding: 0; }
+    .stage.raw-mode .led-standee {
+      width: 100vw;
+      height: 100vh;
+      max-height: none;
+      aspect-ratio: auto;
+      border-radius: 0;
+      padding: 0;
+      border: none;
+      background: #000;
+      box-shadow: none;
+    }
+    .stage.raw-mode .led-screen {
+      border-radius: 0;
+      border: none;
+    }
+
+    .media-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    #idleVideo { object-fit: cover; }
+    .media-layer.visible { opacity: 1; }
+
+    /* Built-in Attract / Idle Screen */
+    .idle-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 40px 26px;
+      background:
+        radial-gradient(circle at 50% 28%, rgba(255, 105, 0, 0.22) 0%, transparent 55%),
+        linear-gradient(180deg, #0b0d16 0%, #150d0c 100%);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      z-index: 2;
+    }
+    .idle-screen.visible { opacity: 1; }
+
+    .idle-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 105, 0, 0.16);
+      border: 1px solid rgba(255, 105, 0, 0.45);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: #ff9a52;
+      text-transform: uppercase;
+    }
+    .idle-hero h1 {
+      font-size: clamp(26px, 3.8vh, 38px);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 12px;
+    }
+    .idle-hero h1 span {
+      background: linear-gradient(90deg, #ff6900, #ffb347);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .idle-hero p {
+      font-size: 14px;
+      color: #d4d4d8;
+      line-height: 1.5;
+    }
+
+    .idle-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+    }
+    .idle-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 6px;
+      text-align: center;
+    }
+    .idle-card img {
+      width: 100%;
+      aspect-ratio: 9 / 14;
+      object-fit: cover;
+      border-radius: 10px;
+      display: block;
+    }
+    .idle-card span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e4e4e7;
+      margin-top: 6px;
+    }
+
+    /* Live HUD Badge */
+    .live-badge {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(9, 10, 15, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #fff;
+      z-index: 6;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      white-space: nowrap;
+    }
+    .live-badge.visible { opacity: 1; }
+
+    /* Countdown Overlay */
+    .countdown-layer {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.2);
+      z-index: 10;
+    }
+    .countdown-layer.visible { display: flex; }
+    .countdown-num {
+      font-size: 120px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Captured Photo Layer */
+    .photo-layer {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      z-index: 8;
+    }
+    .photo-layer.visible { opacity: 1; }
+    .photo-layer img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .photo-footer-pill {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(9, 10, 15, 0.8);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 105, 0, 0.5);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffbe8a;
+      white-space: nowrap;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+    }
+
+    .shutter-flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.25s ease-out;
+    }
+    .shutter-flash.active { opacity: 0.95; transition: none; }
+  </style>
+</head>
+<body>
+  <div class="conn-dot" id="connDot" title="Phone Connection Status"></div>
+
+  <div class="stage" id="stage">
+    <div class="led-standee">
+      <div class="led-screen">
+        <!-- Custom MP4 Idle Video (if public/idle.mp4 exists) -->
+        <video id="idleVideo" class="media-layer" loop muted autoplay playsinline></video>
+
+        <!-- Built-in Attract Screen -->
+        <div class="idle-screen visible" id="idleScreen">
+          <div></div>
+          <div class="idle-hero">
+            <h1>Step Into the<br/><span>AI Photo Booth</span></h1>
+            <p>Choose a background on the phone and strike a pose.</p>
+          </div>
+          <div class="idle-cards">
+            <div class="idle-card">
+              <img src="/backgrounds/bg1.jpg" alt="Alpine Golden Peaks" />
+              <span>Alpine Golden Peaks</span>
+            </div>
+            <div class="idle-card">
+              <img src="/backgrounds/bg2.jpg" alt="Sea Link Sunset" />
+              <span>Sea Link Sunset</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Composited Stream from Phone -->
+        <video id="liveVideo" class="media-layer" autoplay playsinline muted></video>
+        <img id="liveFallbackImg" class="media-layer" alt="Live Booth Preview" />
+
+        <div class="live-badge" id="liveBadge">Alpine Golden Peaks</div>
+
+        <div class="countdown-layer" id="countdownLayer">
+          <div class="countdown-num" id="countdownNum">3</div>
+        </div>
+
+        <!-- Captured Final Photo -->
+        <div class="photo-layer" id="photoLayer">
+          <img id="capturedImg" alt="Captured Photo" />
+          <div class="photo-footer-pill" id="photoPill">Enter email on phone for QR</div>
+        </div>
+
+        <div class="shutter-flash" id="shutterFlash"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const connDot = document.getElementById('connDot');
+    const stage = document.getElementById('stage');
+    const idleVideo = document.getElementById('idleVideo');
+    const idleScreen = document.getElementById('idleScreen');
+    const liveVideo = document.getElementById('liveVideo');
+    const liveFallbackImg = document.getElementById('liveFallbackImg');
+    const liveBadge = document.getElementById('liveBadge');
+    const countdownLayer = document.getElementById('countdownLayer');
+    const countdownNum = document.getElementById('countdownNum');
+    const photoLayer = document.getElementById('photoLayer');
+    const capturedImg = document.getElementById('capturedImg');
+    const photoPill = document.getElementById('photoPill');
+    const shutterFlash = document.getElementById('shutterFlash');
+
+    let ws = null;
+    let pc = null;
+    let hasCustomIdleVideo = false;
+    let currentMode = 'idle'; // 'idle' | 'live'
+    let hasWsFallbackFrame = false;
+    let currentBgName = 'Alpine Golden Peaks';
+    let photoShowing = false;
+    let autoResetTimer = null;
+
+    fetch('/api/info')
+      .then((r) => r.json())
+      .then((info) => {
+        if (info.hasIdleVideo) {
+          hasCustomIdleVideo = true;
+          idleVideo.src = '/idle.mp4';
+          idleVideo.play().catch(() => {});
+          updateLayers();
+        }
+      })
+      .catch(() => {});
+
+    function updateLayers() {
+      const webrtcReady = Boolean(liveVideo.srcObject && liveVideo.readyState >= 2 && liveVideo.videoWidth > 0);
+      const showWebRTC = currentMode === 'live' && webrtcReady;
+      const showFallback = currentMode === 'live' && !webrtcReady && hasWsFallbackFrame;
+      const showAnyLive = showWebRTC || showFallback;
+
+      liveVideo.classList.toggle('visible', showWebRTC);
+      liveFallbackImg.classList.toggle('visible', showFallback);
+      liveBadge.textContent = currentBgName;
+      liveBadge.classList.toggle('visible', showAnyLive && !photoShowing);
+
+      if (!showAnyLive) {
+        if (hasCustomIdleVideo) {
+          idleVideo.classList.add('visible');
+          idleScreen.classList.remove('visible');
+        } else {
+          idleScreen.classList.add('visible');
+          idleVideo.classList.remove('visible');
+        }
+      } else {
+        idleVideo.classList.remove('visible');
+        idleScreen.classList.remove('visible');
+      }
+    }
+
+    function showCapturedPhoto(photoUrl, bgName) {
+      shutterFlash.classList.add('active');
+      setTimeout(() => shutterFlash.classList.remove('active'), 200);
+
+      photoShowing = true;
+      capturedImg.src = photoUrl;
+      photoPill.textContent = `${bgName || 'Your Shot'} • Enter email on phone for QR`;
+      photoLayer.classList.add('visible');
+      liveBadge.classList.remove('visible');
+
+      if (autoResetTimer) clearTimeout(autoResetTimer);
+      autoResetTimer = setTimeout(() => {
+        clearCapturedPhoto();
+      }, 90000);
+    }
+
+    function clearCapturedPhoto() {
+      if (autoResetTimer) {
+        clearTimeout(autoResetTimer);
+        autoResetTimer = null;
+      }
+      photoShowing = false;
+      photoLayer.classList.remove('visible');
+      updateLayers();
+    }
+
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}${location.search}`);
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: 'register', role: 'display' }));
+      };
+
+      ws.onclose = () => {
+        connDot.classList.remove('connected');
+        setTimeout(connectWS, 1500);
+      };
+
+      ws.onmessage = async (event) => {
+        const msg = JSON.parse(event.data);
+
+        if (msg.type === 'connection-status') {
+          connDot.classList.toggle('connected', Boolean(msg.phoneConnected));
+          if (msg.phoneConnected && !liveVideo.srcObject) {
+            ws.send(JSON.stringify({ type: 'request-offer' }));
+          }
+          if (!msg.phoneConnected) {
+            liveVideo.srcObject = null;
+            hasWsFallbackFrame = false;
+            currentMode = 'idle';
+            clearCapturedPhoto();
+          }
+        } else if (msg.type === 'offer') {
+          await handleOffer(msg.sdp);
+        } else if (msg.type === 'ice-candidate' && pc && msg.candidate) {
+          try {
+            await pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+          } catch {}
+        } else if (msg.type === 'video-frame' && msg.data) {
+          liveFallbackImg.src = msg.data;
+          if (!hasWsFallbackFrame) {
+            hasWsFallbackFrame = true;
+            updateLayers();
+          }
+        } else if (msg.type === 'state') {
+          currentMode = msg.mode === 'live' ? 'live' : 'idle';
+          if (msg.backgroundName) currentBgName = msg.backgroundName;
+          updateLayers();
+        } else if (msg.type === 'background-changed') {
+          if (msg.backgroundName) currentBgName = msg.backgroundName;
+          currentMode = 'live';
+          updateLayers();
+        } else if (msg.type === 'countdown') {
+          if (msg.value) {
+            countdownNum.textContent = msg.value;
+            countdownLayer.classList.add('visible');
+          } else {
+            countdownLayer.classList.remove('visible');
+          }
+        } else if (msg.type === 'photo-captured' && msg.photoUrl) {
+          countdownLayer.classList.remove('visible');
+          showCapturedPhoto(msg.photoUrl, msg.backgroundName);
+        } else if (msg.type === 'reset') {
+          clearCapturedPhoto();
+        }
+      };
+    }
+
+    async function handleOffer(sdp) {
+      if (pc) pc.close();
+      pc = new RTCPeerConnection({
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+        ],
+      });
+
+      pc.ontrack = (e) => {
+        liveVideo.srcObject = e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);
+        liveVideo.play().catch(() => {});
+        updateLayers();
+      };
+
+      liveVideo.onloadeddata = updateLayers;
+      liveVideo.onresize = updateLayers;
+
+      pc.onicecandidate = (e) => {
+        if (e.candidate && ws && ws.readyState === 1) {
+          ws.send(JSON.stringify({ type: 'ice-candidate', candidate: e.candidate }));
+        }
+      };
+
+      await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      ws.send(JSON.stringify({ type: 'answer', sdp: pc.localDescription }));
+    }
+
+    // Keyboard shortcuts: M = Toggle Standee/Raw Fullscreen, F = Browser Fullscreen, 1/2 = Force Idle/Live
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '1') {
+        clearCapturedPhoto();
+        currentMode = 'idle';
+        updateLayers();
+      } else if (e.key === '2') {
+        clearCapturedPhoto();
+        currentMode = 'live';
+        updateLayers();
+      } else if (e.key.toLowerCase() === 'm') {
+        stage.classList.toggle('raw-mode');
+      } else if (e.key.toLowerCase() === 'f') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    connectWS();
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "ai-backdrop-photo-booth",
+  "version": "1.0.0",
+  "description": "Two-Screen AI Background Photo Booth with Email & QR Download/Print",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@mediapipe/selfie_segmentation": "^0.1.1675465747",
+    "nodemailer": "^7.0.5",
+    "qrcode": "^1.5.4",
+    "selfsigned": "^2.4.1",
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Photo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1f1410 0%, #090a0f 75%);
+      color: #fff;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(20, 22, 32, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .brand-tag {
+      display: inline-block;
+      background: rgba(255, 105, 0, 0.16);
+      border: 1px solid rgba(255, 105, 0, 0.45);
+      color: #ff9a52;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .header h1 {
+      font-size: 21px;
+      font-weight: 800;
+      margin-top: 8px;
+    }
+    .header p {
+      font-size: 13px;
+      color: #a1a1aa;
+      margin-top: 4px;
+    }
+
+    .photo-frame {
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 3 / 4;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+    }
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      border: none;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-download {
+      background: linear-gradient(135deg, #ff6900, #ff4522);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(255, 105, 0, 0.35);
+    }
+    .btn-print {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    .err-box {
+      display: none;
+      color: #fca5a5;
+      font-size: 14px;
+      padding: 20px;
+    }
+    .err-box.visible { display: block; }
+
+    /* Print Styling: Print ONLY the captured photo cleanly at full page */
+    @media print {
+      @page { margin: 8mm; }
+      body {
+        background: #fff !important;
+        padding: 0 !important;
+        min-height: auto !important;
+      }
+      .card {
+        background: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        max-width: none !important;
+      }
+      .header, .actions, .err-box {
+        display: none !important;
+      }
+      .photo-frame {
+        max-width: 100% !important;
+        width: 100% !important;
+        max-height: 95vh !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      .photo-frame img {
+        object-fit: contain !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="shareCard">
+    <div class="header">
+      <h1>Your Photo</h1>
+      <p id="bgSubtitle">Loading...</p>
+    </div>
+
+    <div class="err-box" id="errBox">Photo not found or expired.</div>
+
+    <div class="photo-frame" id="photoFrame">
+      <img id="photoImg" alt="Your Photo Booth Snapshot" />
+    </div>
+
+    <div class="actions" id="actionsBar">
+      <a class="btn btn-download" id="downloadBtn" download>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>Download</span>
+      </a>
+      <button type="button" class="btn btn-print" id="printBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 6 2 18 2 18 9"/>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+          <rect x="6" y="14" width="12" height="8"/>
+        </svg>
+        <span>Print</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const parts = location.pathname.split('/').filter(Boolean);
+    const sessionId = parts[parts.length - 1] || '';
+
+    const bgSubtitle = document.getElementById('bgSubtitle');
+    const errBox = document.getElementById('errBox');
+    const photoFrame = document.getElementById('photoFrame');
+    const photoImg = document.getElementById('photoImg');
+    const actionsBar = document.getElementById('actionsBar');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const printBtn = document.getElementById('printBtn');
+
+    async function loadSession() {
+      try {
+        const resp = await fetch(`/api/session/${encodeURIComponent(sessionId)}`);
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || 'Not found');
+
+        bgSubtitle.textContent = `Backdrop: ${data.backgroundName}`;
+        photoImg.src = data.photoUrl;
+        downloadBtn.href = data.downloadUrl;
+        downloadBtn.setAttribute('download', `booth-photo-${sessionId}.jpg`);
+      } catch {
+        photoFrame.style.display = 'none';
+        actionsBar.style.display = 'none';
+        bgSubtitle.textContent = '';
+        errBox.classList.add('visible');
+      }
+    }
+
+    printBtn.addEventListener('click', () => {
+      window.print();
+    });
+
+    loadSession();
+  </script>
+</body>
+</html>
